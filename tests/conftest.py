@@ -5,6 +5,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db.database import Base
+from app.models.password_reset import PasswordResetToken
 
 # Create an isolated in-memory SQLite database
 TEST_DATABASE_URL = "sqlite://"
