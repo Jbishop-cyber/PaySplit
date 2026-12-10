@@ -14,7 +14,7 @@ from app.models.salary_payment import SalaryPayment
 from app.models.split_execution import SplitExecution
 from app.models.split_allocation import SplitAllocation
 from app.models.email_verification import EmailVerificationToken
-# this is the Alembic Config object, which provides
+from app.models.paystack_webhook_event import PaystackWebhookEvent
 # access to the values within the .ini file in use.
 config = context.config
 

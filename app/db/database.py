@@ -8,10 +8,16 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     PAYSTACK_SECRET_KEY: str | None = None
+    HEPAID_SECRET_KEY: str
+    HEPAID_BASE_URL: str
+    HEPAID_WEBHOOK_SECRET: str | None = None
 
-    BREVO_API_KEY: str
-    BREVO_SENDER_EMAIL: str
-    BREVO_SENDER_NAME: str = "PaySplit"
+    ZEPTOMAIL_SMTP_HOST: str = "smtp.zeptomail.com"
+    ZEPTOMAIL_SMTP_PORT: int = 465
+    ZEPTOMAIL_SMTP_USERNAME: str = "emailapikey"
+    ZEPTOMAIL_SMTP_PASSWORD: str
+    ZEPTOMAIL_SENDER_EMAIL: str
+    ZEPTOMAIL_SENDER_NAME: str = "PaySplit"
     FRONTEND_URL: str = "http://localhost:3000"
     BACKEND_URL: str = "http://localhost:8000"
 

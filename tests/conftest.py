@@ -33,3 +33,5 @@ def db():
     finally:
         session.close()
         Base.metadata.drop_all(bind=test_engine)
+
+from app.models.paystack_webhook_event import PaystackWebhookEvent

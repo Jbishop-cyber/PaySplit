@@ -5,17 +5,13 @@ from sqlalchemy.orm import Session
 
 from app.models.salary_payment import SalaryPayment
 from app.models.ledger import LedgerTransaction, LedgerEntry
-from app.integrations.paystack import (
+from app.integrations.hepaid import (
     initialize_transaction,
     verify_transaction
 )
 
 
-def initialize_salary_payment(
-    db: Session,
-    user,
-    amount_kobo: int
-):
+def initialize_salary_payment(db: Session, user, amount_kobo: int):
     if amount_kobo <= 0:
         raise ValueError("Invalid payment amount")
 
@@ -41,41 +37,23 @@ def initialize_salary_payment(
     return payment, result
 
 
-def verify_salary_payment(
+def record_salary_payment_confirmation(
     db: Session,
-    user_id: int,
-    reference: str
+    payment: SalaryPayment,
+    commit: bool = True
 ):
-    payment = db.query(SalaryPayment).filter(
-        SalaryPayment.reference == reference,
-        SalaryPayment.user_id == user_id
-    ).with_for_update().first()
-
-    if not payment:
-        raise ValueError("Payment not found")
-
     if payment.status == "confirmed":
         return payment
 
-    if payment.status != "pending":
-        raise ValueError("Payment cannot be verified")
-
-    result = verify_transaction(reference)
-
-    if (
-        result.get("status") != "success"
-        or result.get("reference") != reference
-        or result.get("amount") != payment.amount_kobo
-        or result.get("currency") != "NGN"
-    ):
-        raise ValueError("Payment verification failed")
+    if payment.status not in ("pending", "failed"):
+        raise ValueError("Payment cannot be confirmed")
 
     payment.status = "confirmed"
     payment.confirmed_at = datetime.now(timezone.utc)
 
     transaction = LedgerTransaction(
-        reference=f"SALARY-{reference}",
-        user_id=user_id,
+        reference=f"SALARY-{payment.reference}",
+        user_id=payment.user_id,
         transaction_type="salary_receipt",
         status="successful",
         description="Confirmed salary payment"
@@ -93,13 +71,50 @@ def verify_salary_payment(
         ),
         LedgerEntry(
             transaction_id=transaction.id,
-            account_type=f"salary:{user_id}",
+            account_type=f"salary:{payment.user_id}",
             entry_type="credit",
             amount_kobo=payment.amount_kobo
         )
     ])
 
-    db.commit()
-    db.refresh(payment)
+    if commit:
+        db.commit()
+        db.refresh(payment)
 
     return payment
+
+
+def verify_salary_payment(
+    db: Session,
+    user_id: int,
+    reference: str,
+    commit: bool = True
+):
+    payment = db.query(SalaryPayment).filter(
+        SalaryPayment.reference == reference,
+        SalaryPayment.user_id == user_id
+    ).with_for_update().first()
+
+    if not payment:
+        raise ValueError("Payment not found")
+
+    if payment.status == "confirmed":
+        return payment
+
+    if payment.status not in ("pending", "failed"):
+        raise ValueError("Payment cannot be verified")
+
+    result = verify_transaction(reference)
+
+    if (
+        result.get("status") != "success"
+        or result.get("reference") != reference
+        or result.get("amount") != payment.amount_kobo
+        or result.get("currency") != "NGN"
+        or result.get("amount_paid") != payment.amount_kobo
+    ):
+        raise ValueError("Payment verification failed")
+
+    return record_salary_payment_confirmation(
+    db, payment, commit=commit
+)

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.models.user import Users
 from app.models.email_verification import EmailVerificationToken
-from app.integrations.brevo import send_verification_email
+from app.integrations.zeptomail import send_verification_email
 
 
 TOKEN_EXPIRY_MINUTES = 30

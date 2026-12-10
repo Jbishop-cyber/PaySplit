@@ -14,6 +14,9 @@ from app.services.salary_payment_service import (
     verify_salary_payment
 )
 
+from app.models.salary_payment import SalaryPayment
+from app.services.split_execution_service import execute_salary_split
+
 router = APIRouter(
     prefix="/salary-payments",
     tags=["Salary Payments"]
@@ -63,3 +66,57 @@ def verify_payment(
 
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
+
+@router.get("/callback")
+def payment_callback(
+    reference: str,
+    db: Session = Depends(get_db)
+):
+    payment = db.query(SalaryPayment).filter(
+        SalaryPayment.reference == reference
+    ).first()
+
+    if not payment:
+        raise HTTPException(
+            status_code=404,
+            detail="Payment not found"
+        )
+
+    try:
+        # Verify payment directly with HePaid.
+        verified_payment = verify_salary_payment(
+            db,
+            payment.user_id,
+            reference,
+            commit=False
+        )
+
+        # Execute the salary split.
+        execution = execute_salary_split(
+            db,
+            payment.user_id,
+            reference,
+            commit=False
+        )
+
+        # Commit both operations together.
+        db.commit()
+        db.refresh(verified_payment)
+
+        return {
+            "message": "Payment verified and salary split completed",
+            "reference": reference,
+            "payment_status": verified_payment.status,
+            "split_status": execution.status
+        }
+
+    except ValueError as error:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(error))
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=502,
+            detail="Payment processing failed. Please try verification again."
+        )
