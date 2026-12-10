@@ -16,7 +16,7 @@ def execute_salary_split(
     payment_reference: str
 ):
     try:
-        # Lock the payment to prevent concurrent executions.
+        # Lock the payment to prevent concurrent execution.
         payment = db.query(SalaryPayment).filter(
             SalaryPayment.reference == payment_reference,
             SalaryPayment.user_id == user_id
@@ -28,26 +28,47 @@ def execute_salary_split(
         if payment.status != "confirmed":
             raise ValueError("Salary payment is not confirmed")
 
-        # Return existing execution instead of processing twice.
+        # Prevent duplicate executions.
         existing = db.query(SplitExecution).filter(
             SplitExecution.salary_payment_id == payment.id
         ).first()
 
         if existing:
-            db.commit()
             return existing
 
         rules = db.query(SplitRule).filter(
             SplitRule.user_id == user_id,
-            SplitRule.is_enabled == True
+            SplitRule.is_enabled.is_(True)
         ).order_by(
             SplitRule.priority.asc(),
-            SplitRule.created_at.asc()
+            SplitRule.created_at.asc(),
+            SplitRule.id.asc()
         ).all()
 
+        # Fetch wallets belonging to this user.
+        wallet_ids = [
+            rule.destination_id
+            for rule in rules
+            if rule.destination_type == "wallet"
+        ]
+
+        valid_wallet_ids = set()
+
+        if wallet_ids:
+            valid_wallet_ids = {
+                row[0]
+                for row in db.query(Wallet.id).filter(
+                    Wallet.user_id == user_id,
+                    Wallet.id.in_(wallet_ids)
+                ).all()
+            }
+
+        # Calculate allocations without allowing invalid wallets
+        # to consume the available salary.
         result = calculate_allocations(
             payment.amount_kobo,
-            rules
+            rules,
+            valid_wallet_ids
         )
 
         execution = SplitExecution(
@@ -60,8 +81,6 @@ def execute_salary_split(
 
         db.add(execution)
         db.flush()
-
-        total_allocated = 0
 
         for allocation in result["allocations"]:
 
@@ -77,24 +96,23 @@ def execute_salary_split(
                 ))
                 continue
 
+            amount = allocation["amount_kobo"]
+
+            if amount <= 0:
+                raise ValueError("Invalid allocation amount")
+
+            wallet_id = allocation["destination_id"]
+
+            # This wallet was already checked during calculation.
             wallet = db.query(Wallet).filter(
-                Wallet.id == allocation["destination_id"],
+                Wallet.id == wallet_id,
                 Wallet.user_id == user_id
             ).first()
 
             if not wallet:
-                db.add(SplitAllocation(
-                    execution_id=execution.id,
-                    rule_id=allocation["rule_id"],
-                    destination_type="wallet",
-                    destination_id=allocation["destination_id"],
-                    amount_kobo=0,
-                    status="skipped",
-                    reason="Wallet not found or not owned by user"
-                ))
-                continue
-
-            amount = allocation["amount_kobo"]
+                raise ValueError(
+                    "Wallet ownership changed during execution"
+                )
 
             transaction = LedgerTransaction(
                 reference=(
@@ -110,6 +128,8 @@ def execute_salary_split(
             db.add(transaction)
             db.flush()
 
+            # Double-entry ledger:
+            # Debit salary account, credit destination wallet.
             db.add_all([
                 LedgerEntry(
                     transaction_id=transaction.id,
@@ -134,14 +154,17 @@ def execute_salary_split(
                 status="successful"
             ))
 
-            total_allocated += amount
-
-        execution.total_allocated_kobo = total_allocated
-        execution.remaining_balance_kobo = (
-            payment.amount_kobo - total_allocated
+        execution.total_allocated_kobo = (
+            result["total_allocated_kobo"]
         )
+
+        execution.remaining_balance_kobo = (
+            result["remaining_balance_kobo"]
+        )
+
         execution.status = "completed"
 
+        # All execution records and ledger entries commit together.
         db.commit()
         db.refresh(execution)
 
