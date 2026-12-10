@@ -32,13 +32,21 @@ def get_current_user(
 
     user_id = payload.get("sub")
 
-    if user_id is None:
+    try:
+        user_id = int(user_id)
+    except (TypeError, ValueError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid token payload"
         )
 
-    user = db.query(Users).filter(Users.id == int(user_id)).first()
+    if user_id <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token payload"
+        )
+
+    user = db.query(Users).filter(Users.id == user_id).first()
 
     if user is None or not user.is_active:
         raise HTTPException(

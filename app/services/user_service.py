@@ -8,6 +8,7 @@ from app.core.security import (
     verify_password,
     create_access_token
 )
+from app.schemas.user import UserUpdate
 
 
 def register_user(db: Session, user_data: UserRegister):
@@ -60,3 +61,41 @@ def login_user(db: Session, email: str, password: str):
         "access_token": access_token,
         "token_type": "bearer"
     }
+
+def update_user_profile(
+    db: Session,
+    user: Users,
+    update_data: UserUpdate
+):
+    updates = update_data.model_dump(exclude_unset=True)
+
+    if not updates:
+        raise ValueError("No update fields provided")
+
+    for field, value in updates.items():
+        if value is not None:
+            value = value.strip()
+
+            if not value:
+                raise ValueError(f"{field} cannot be empty")
+
+            setattr(user, field, value)
+
+    db.commit()
+
+    updated_user = db.query(Users).filter(
+        Users.id == user.id
+    ).first()
+
+    return updated_user
+
+def deactivate_user_account(db: Session, user: Users):
+    if not user.is_active:
+        raise ValueError("Account is already deactivated")
+
+    user.is_active = False
+
+    db.commit()
+    db.refresh(user)
+
+    return user
