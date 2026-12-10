@@ -85,3 +85,51 @@ def get_account_balance(
     ).scalar()
 
     return result
+
+def check_ledger_consistency(db: Session, user_id: int):
+    transactions = db.query(LedgerTransaction).filter(
+        LedgerTransaction.status == "successful",
+        LedgerTransaction.user_id == user_id
+    ).all()
+
+    issues = []
+
+    for transaction in transactions:
+        entries = db.query(LedgerEntry).filter(
+            LedgerEntry.transaction_id == transaction.id
+        ).all()
+
+        debits = [
+            entry.amount_kobo
+            for entry in entries
+            if entry.entry_type == "debit"
+        ]
+
+        credits = [
+            entry.amount_kobo
+            for entry in entries
+            if entry.entry_type == "credit"
+        ]
+
+        debit_total = sum(debits)
+        credit_total = sum(credits)
+
+        if (
+            not debits
+            or not credits
+            or debit_total != credit_total
+            or any(entry.entry_type not in ("debit", "credit") for entry in entries)
+            or any(entry.amount_kobo <= 0 for entry in entries)
+        ):
+            issues.append({
+                "reference": transaction.reference,
+                "debit_total_kobo": debit_total,
+                "credit_total_kobo": credit_total,
+                "issue": "Unbalanced or invalid ledger entries"
+            })
+
+    return {
+        "transactions_checked": len(transactions),
+        "inconsistent_transactions": len(issues),
+        "issues": issues
+    }

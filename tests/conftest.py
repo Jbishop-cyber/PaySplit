@@ -5,6 +5,8 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db.database import Base
+from app.models.user import Users
+from app.models.ledger import LedgerTransaction, LedgerEntry
 from app.models.password_reset import PasswordResetToken
 
 # Create an isolated in-memory SQLite database
