@@ -16,7 +16,8 @@ from app.services.user_service import (
     register_user,
     login_user,
     update_user_profile,
-    deactivate_user_account
+    deactivate_user_account,
+    reactivate_user_account
 )
 
 from app.services.email_verification_service import (
@@ -274,6 +275,28 @@ def deactivate_account(
 
         return {
             "message": "Account successfully deactivated"
+        }
+
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
+
+@router.post("/reactivate")
+def reactivate_account(
+    user_data: UserLogin,
+    db: Session = Depends(get_db)
+):
+    try:
+        reactivate_user_account(
+            db,
+            user_data.email,
+            user_data.password
+        )
+
+        return {
+            "message": "Account successfully reactivated. Please log in."
         }
 
     except ValueError as e:

@@ -1,6 +1,6 @@
 # PaySplit
 
-PaySplit is a Nigerian salary management backend API that allows users to allocate confirmed salary payments automatically across savings wallets using configurable split rules.
+PaySplit is a Nigerian salary management backend API built with FastAPI. It enables users to manage salary payments, create purpose-based wallets, configure allocation rules, and automatically distribute confirmed salary payments.
 
 ## Technology Stack
 
@@ -9,95 +9,187 @@ PaySplit is a Nigerian salary management backend API that allows users to alloca
 - PostgreSQL
 - SQLAlchemy
 - Alembic
+- Pydantic
 - JWT Authentication
-- Paystack Test API
+- Paystack API (Test Mode)
+- ZeptoMail SMTP
 - Pytest
 
-## Implemented Features
+## Features
 
-- User registration and authentication.
-- JWT-protected API endpoints.
+### Authentication and Account Management
+
+- User registration and login.
+- JWT-based authentication.
+- Email verification.
+- Password reset with expiring tokens.
+- Profile updates.
+- Account deactivation (soft delete).
+- Account reactivation using registered credentials.
+
+### KYC and Virtual Accounts
+
+- Simulated BVN/NIN verification workflow.
+- KYC status tracking.
+- Simulated dedicated virtual salary account provisioning.
+- Prevention of duplicate virtual account creation.
+
+**Important:** KYC verification and virtual account provisioning are simulated demonstrations. They do not perform real identity verification or create actual bank accounts.
+
+### Wallet Management
+
 - Wallet creation and management.
-- Beneficiary management with masked account numbers.
-- Configurable salary split rules.
+- Purpose-based wallet allocation.
+- Wallet balance tracking.
+
+### Beneficiary Management
+
+- External beneficiary records.
+- Masked account number handling.
+
+### Salary Splitting
+
+- Configurable split rules.
 - Fixed-amount and percentage-based allocations.
-- Split rule CRUD operations.
-- Paystack test payment initialization and verification.
-- Double-entry financial ledger.
-- Salary split execution and allocation records.
-- Database migrations with Alembic.
+- Split rule creation, retrieval, updating and deletion.
+- Automatic allocation following verified salary payments.
+
+### Payment Integration
+
+- Paystack test payment initialization.
+- Payment verification.
+- Webhook signature verification.
+- Duplicate payment protection.
+
+### Financial Ledger
+
+- Double-entry ledger architecture.
+- Debit and credit entries.
+- Transaction history and retrieval.
+- Ledger consistency auditing.
+- Salary allocation records.
 
 ## Project Structure
 
 ```text
-app/
-├── api/
-│   └── routes/
-├── core/
-├── db/
-├── integrations/
-├── models/
-├── schemas/
-└── services/
-
-alembic/
-tests/
+PaySplit/
+├── alembic/
+├── app/
+│   ├── api/
+│   │   └── routes/
+│   ├── core/
+│   ├── db/
+│   ├── integrations/
+│   ├── models/
+│   ├── schemas/
+│   ├── services/
+│   └── main.py
+├── tests/
+├── .gitignore
+├── alembic.ini
+├── requirements.txt
+└── README.md
+```
 
 ## Installation
-Clone the repository:
+
+### 1. Clone the repository
+
+```bash
 git clone https://github.com/Jbishop-cyber/PaySplit.git
 cd PaySplit
+```
 
-Create a virtual environment:
+### 2. Create and activate a virtual environment
+
+```bash
 python3 -m venv venv
 source venv/bin/activate
+```
 
-Install dependencies:
+### 3. Install dependencies
+
+```bash
 pip install -r requirements.txt
+pip install pytest
+```
 
-Environment Configuration
-Create a .env file in the project root.
+### 4. Configure environment variables
+
+Create a `.env` file in the project root.
 
 Configure the following variables:
-DATABASE_URL=
-JWT_SECRET_KEY=
+
+```env
+DATABASE_URL=postgresql+psycopg://username:password@localhost:5432/paysplit
+
+JWT_SECRET_KEY=your_secure_secret_key
 JWT_ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=30
-PAYSTACK_SECRET_KEY=
 
-Use your own PostgreSQL credentials and Paystack test credentials. Never commit .env to GitHub.
-Database Setup
-Create the PostgreSQL database and configure its connection string.
+PAYSTACK_SECRET_KEY=your_paystack_test_secret_key
 
-Run migrations:
+ZEPTOMAIL_SMTP_HOST=smtp.zeptomail.com
+ZEPTOMAIL_SMTP_PORT=465
+ZEPTOMAIL_SMTP_USERNAME=emailapikey
+ZEPTOMAIL_SMTP_PASSWORD=your_zeptomail_password
+ZEPTOMAIL_SENDER_EMAIL=your_verified_sender_email
+
+FRONTEND_URL=http://localhost:3000
+BACKEND_URL=http://localhost:8000
+```
+
+Use your own PostgreSQL credentials and test API credentials.
+
+Never commit `.env` files or expose secret keys publicly.
+
+### 5. Set up the database
+
+Create the PostgreSQL database, then run:
+
+```bash
 alembic upgrade head
+```
 
-Run the Application
+### 6. Start the application
+
+```bash
 uvicorn app.main:app --reload
+```
 
-API documentation:
-http://127.0.0.1:8000/docs
+The API will be available at:
 
-Payment Integration
-PaySplit currently integrates with Paystack's test transaction initialization and verification endpoints.
+- **Base URL:** http://127.0.0.1:8000
+- **Interactive API Documentation (Swagger):** http://127.0.0.1:8000/docs
+- **Alternative API Documentation (ReDoc):** http://127.0.0.1:8000/redoc
 
-The current implementation uses test checkout payments. Dedicated salary virtual accounts and live payment processing are not yet implemented.
 
-Financial Design
-- Monetary amounts are represented internally in integer kobo.
-- Salary allocations are calculated using confirmed salary payments.
+## Running Tests
+
+Run the automated test suite:
+
+```bash
+python3 -m pytest -q
+```
+
+Current test result: **57 tests passed.**
+
+## Financial Design
+
+- Monetary values are represented internally in integer kobo.
+- Salary allocations are calculated from verified payments.
 - Wallet balances are derived from ledger entries.
-- Salary allocation uses debit and credit ledger entries.
+- Financial transactions use debit and credit entries.
 - Split execution records are associated with salary payments.
 
-Current Limitations
-The following features remain under development:
-- Email verification.
-- BVN/NIN identity verification.
-- Dedicated salary virtual accounts.
-- External beneficiary transfers.
-- Payment webhooks.
-- Administrative controls.
-- Transaction statements and notifications.
-Project Status
-PaySplit is an actively developed backend engineering project.
+## Current Limitations
+
+- Paystack integration currently operates in test mode.
+- Virtual salary accounts are simulated and are not connected to a banking provider.
+- KYC verification is simulated and does not validate real BVN/NIN records.
+- External beneficiary bank transfers are not yet implemented.
+- Administrative controls, downloadable statements and notifications remain future improvements.
+
+## Project Status
+
+PaySplit is an actively developed backend engineering project demonstrating REST API development, authentication, database management, payment integration, financial transaction handling and automated testing.

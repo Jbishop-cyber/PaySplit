@@ -8,8 +8,8 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     PAYSTACK_SECRET_KEY: str | None = None
-    HEPAID_SECRET_KEY: str
-    HEPAID_BASE_URL: str
+    HEPAID_SECRET_KEY: str | None = None
+    HEPAID_BASE_URL: str | None = None
     HEPAID_WEBHOOK_SECRET: str | None = None
 
     ZEPTOMAIL_SMTP_HOST: str = "smtp.zeptomail.com"

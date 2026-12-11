@@ -16,6 +16,7 @@ from app.models.split_allocation import SplitAllocation
 from app.models.email_verification import EmailVerificationToken
 from app.models.paystack_webhook_event import PaystackWebhookEvent
 from app.models.password_reset import PasswordResetToken
+from app.models.virtual_account import VirtualAccount
 # access to the values within the .ini file in use.
 config = context.config
 

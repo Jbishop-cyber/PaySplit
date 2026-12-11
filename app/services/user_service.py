@@ -99,3 +99,24 @@ def deactivate_user_account(db: Session, user: Users):
     db.refresh(user)
 
     return user
+
+def reactivate_user_account(db: Session, email: str, password: str):
+    user = db.query(Users).filter(
+        Users.email == email
+    ).first()
+
+    if not user or not verify_password(password, user.hashed_password):
+        raise ValueError("Invalid credentials or account cannot be reactivated")
+
+    if not user.is_email_verified:
+        raise ValueError("Please verify your email address first")
+
+    if user.is_active:
+        raise ValueError("Account is already active")
+
+    user.is_active = True
+
+    db.commit()
+    db.refresh(user)
+
+    return user

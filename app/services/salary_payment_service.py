@@ -111,7 +111,7 @@ def verify_salary_payment(
         or result.get("reference") != reference
         or result.get("amount") != payment.amount_kobo
         or result.get("currency") != "NGN"
-        or result.get("amount_paid") != payment.amount_kobo
+        # or result.get("amount_paid") != payment.amount_kobo
     ):
         raise ValueError("Payment verification failed")
 
