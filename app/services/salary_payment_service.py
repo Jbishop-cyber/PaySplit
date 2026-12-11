@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.models.salary_payment import SalaryPayment
 from app.models.ledger import LedgerTransaction, LedgerEntry
-from app.integrations.hepaid import (
+from app.integrations.paystack import (
     initialize_transaction,
     verify_transaction
 )

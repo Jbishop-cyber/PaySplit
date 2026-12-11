@@ -53,70 +53,25 @@ def verify_payment(
     db: Session = Depends(get_db),
     current_user: Users = Depends(get_current_user)
 ):
-    try:
-        payment = verify_salary_payment(
-            db, current_user.id, reference
-        )
+        try:
+            payment = verify_salary_payment(
+                db, current_user.id, reference, commit=False
+            )
 
-        return {
-            "reference": payment.reference,
-            "amount_naira": Decimal(payment.amount_kobo) / 100,
-            "status": payment.status
-        }
+            execution = execute_salary_split(
+                db, current_user.id, reference, commit=False
+            )
 
-    except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error))
+            db.commit()
+            db.refresh(payment)
 
-@router.get("/callback")
-def payment_callback(
-    reference: str,
-    db: Session = Depends(get_db)
-):
-    payment = db.query(SalaryPayment).filter(
-        SalaryPayment.reference == reference
-    ).first()
+            return {
+                "reference": payment.reference,
+                "amount_naira": Decimal(payment.amount_kobo) / 100,
+                "status": payment.status,
+                "split_status": execution.status
+            }
 
-    if not payment:
-        raise HTTPException(
-            status_code=404,
-            detail="Payment not found"
-        )
-
-    try:
-        # Verify payment directly with HePaid.
-        verified_payment = verify_salary_payment(
-            db,
-            payment.user_id,
-            reference,
-            commit=False
-        )
-
-        # Execute the salary split.
-        execution = execute_salary_split(
-            db,
-            payment.user_id,
-            reference,
-            commit=False
-        )
-
-        # Commit both operations together.
-        db.commit()
-        db.refresh(verified_payment)
-
-        return {
-            "message": "Payment verified and salary split completed",
-            "reference": reference,
-            "payment_status": verified_payment.status,
-            "split_status": execution.status
-        }
-
-    except ValueError as error:
-        db.rollback()
-        raise HTTPException(status_code=400, detail=str(error))
-
-    except Exception:
-        db.rollback()
-        raise HTTPException(
-            status_code=502,
-            detail="Payment processing failed. Please try verification again."
-        )
+        except ValueError as error:
+            db.rollback()
+            raise HTTPException(status_code=400, detail=str(error))
