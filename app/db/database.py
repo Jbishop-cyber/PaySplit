@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     BREVO_SENDER_EMAIL: str
     BREVO_SENDER_NAME: str = "PaySplit"
     FRONTEND_URL: str = "http://localhost:3000"
-    BACKEND_URL: str = "http://localhost:8000"
+    BACKEND_URL: str = https://paysplit-9q6r.onrender.com/docs
 
     model_config = SettingsConfigDict(
         env_file=".env",
