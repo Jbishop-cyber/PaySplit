@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import HTMLResponse
+
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_current_user
@@ -203,6 +205,147 @@ def forgot_password(
     return {
         "message": "If the account exists, a password-reset email will be sent."
     }
+
+@router.get("/reset-password", response_class=HTMLResponse)
+def reset_password_page():
+    return """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Reset Password | PaySplit</title>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                background: #f4f6f9;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                min-height: 100vh;
+                margin: 0;
+            }
+            .container {
+                background: white;
+                padding: 30px;
+                border-radius: 12px;
+                width: 90%;
+                max-width: 400px;
+                box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            }
+            h2 { text-align: center; }
+            input, button {
+                width: 100%;
+                padding: 12px;
+                margin-top: 12px;
+                box-sizing: border-box;
+                border-radius: 6px;
+            }
+            input { border: 1px solid #ccc; }
+            button {
+                background: #2563eb;
+                color: white;
+                border: none;
+                cursor: pointer;
+            }
+            #message {
+                margin-top: 15px;
+                text-align: center;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h2>Reset Your Password</h2>
+            <p>Enter your new password below.</p>
+
+            <form id="resetForm">
+                <input
+                    type="password"
+                    id="password"
+                    placeholder="New password"
+                    minlength="6"
+                    required
+                >
+
+                <input
+                    type="password"
+                    id="confirmPassword"
+                    placeholder="Confirm new password"
+                    minlength="6"
+                    required
+                >
+
+                <button type="submit">Reset Password</button>
+            </form>
+
+            <p id="message"></p>
+        </div>
+
+        <script>
+            const form = document.getElementById("resetForm");
+            const message = document.getElementById("message");
+
+            const token = new URLSearchParams(
+                window.location.search
+            ).get("token");
+
+            form.addEventListener("submit", async (event) => {
+                event.preventDefault();
+
+                const password =
+                    document.getElementById("password").value;
+
+                const confirmation =
+                    document.getElementById("confirmPassword").value;
+
+                if (!token) {
+                    message.textContent = "Invalid reset link.";
+                    return;
+                }
+
+                if (password !== confirmation) {
+                    message.textContent = "Passwords do not match.";
+                    return;
+                }
+
+                try {
+                    const response = await fetch(
+                        "/auth/reset-password",
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                token: token,
+                                new_password: password
+                            })
+                        }
+                    );
+
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        message.textContent =
+                            "Password reset successfully. You can now log in.";
+
+                        form.reset();
+                        form.querySelector("button").disabled = true;
+                    } else {
+                        message.textContent =
+                            result.detail || "Password reset failed.";
+                    }
+
+                } catch (error) {
+                    message.textContent =
+                        "Unable to connect. Please try again.";
+                }
+            });
+        </script>
+    </body>
+    </html>
+    """
 
 @router.post("/reset-password")
 def reset_password(
