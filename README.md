@@ -136,7 +136,7 @@ ZEPTOMAIL_SMTP_PASSWORD=your_zeptomail_password
 ZEPTOMAIL_SENDER_EMAIL=your_verified_sender_email
 
 FRONTEND_URL=http://localhost:3000
-BACKEND_URL=https://paysplit-9q6r.onrender.com/docs
+BACKEND_URL=http://localhost:8000
 ```
 
 Use your own PostgreSQL credentials and test API credentials.
