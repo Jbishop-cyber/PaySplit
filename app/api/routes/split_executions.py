@@ -5,13 +5,24 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_current_user
 from app.models.user import Users
-from app.services.split_execution_service import execute_salary_split
+from app.services.split_execution_service import (
+    execute_salary_split,
+    get_user_split_executions
+)
+
+from app.schemas.split_execution import SplitExecutionResponse
 
 router = APIRouter(
     prefix="/split-executions",
     tags=["Split Executions"]
 )
 
+@router.get("/", response_model=list[SplitExecutionResponse])
+def get_split_execution_history(
+    db: Session = Depends(get_db),
+    current_user: Users = Depends(get_current_user)
+):
+    return get_user_split_executions(db, current_user.id)
 
 @router.post("/{payment_reference}/execute")
 def execute_split(

@@ -216,3 +216,41 @@ def execute_salary_split(
     except Exception:
         db.rollback()
         raise
+
+from decimal import Decimal
+
+
+def get_user_split_executions(db: Session, user_id: int):
+    executions = (
+        db.query(SplitExecution, SalaryPayment)
+        .join(
+            SalaryPayment,
+            SplitExecution.salary_payment_id == SalaryPayment.id
+        )
+        .filter(
+            SplitExecution.user_id == user_id,
+            SalaryPayment.user_id == user_id
+        )
+        .order_by(SplitExecution.created_at.desc())
+        .all()
+    )
+
+    return [
+        {
+            "id": execution.id,
+            "salary_payment_id": payment.id,
+            "payment_reference": payment.reference,
+            "payment_amount_naira": (
+                Decimal(payment.amount_kobo) / 100
+            ),
+            "status": execution.status,
+            "total_allocated_naira": (
+                Decimal(execution.total_allocated_kobo) / 100
+            ),
+            "remaining_balance_naira": (
+                Decimal(execution.remaining_balance_kobo) / 100
+            ),
+            "created_at": execution.created_at
+        }
+        for execution, payment in executions
+    ]
