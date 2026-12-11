@@ -12,12 +12,9 @@ class Settings(BaseSettings):
     HEPAID_BASE_URL: str | None = None
     HEPAID_WEBHOOK_SECRET: str | None = None
 
-    ZEPTOMAIL_SMTP_HOST: str = "smtp.zeptomail.com"
-    ZEPTOMAIL_SMTP_PORT: int = 465
-    ZEPTOMAIL_SMTP_USERNAME: str = "emailapikey"
-    ZEPTOMAIL_SMTP_PASSWORD: str
-    ZEPTOMAIL_SENDER_EMAIL: str
-    ZEPTOMAIL_SENDER_NAME: str = "PaySplit"
+    BREVO_API_KEY: str
+    BREVO_SENDER_EMAIL: str
+    BREVO_SENDER_NAME: str = "PaySplit"
     FRONTEND_URL: str = "http://localhost:3000"
     BACKEND_URL: str = "http://localhost:8000"
 
